@@ -32,9 +32,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -129,10 +129,8 @@ fun LibraryScreen(model: MainViewModel, onAddFolder: () -> Unit) {
 @Composable
 private fun VideoCard(video: VideoEntry, favorite: Boolean, onOpen: () -> Unit, onOptions: () -> Unit) {
     val context = LocalContext.current
-    val thumbnail by produceState<Bitmap?>(null, video.uri, video.modifiedMs) {
-        val bitmap = Thumbnails.load(context, video)
-        value = bitmap
-    }
+    var thumbnail by remember(video.uri, video.modifiedMs) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(video.uri, video.modifiedMs) { thumbnail = Thumbnails.load(context, video) }
     Card(Modifier.combinedClickable(onClick = onOpen, onLongClick = onOptions)) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f), contentAlignment = Alignment.Center) {
             thumbnail?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
