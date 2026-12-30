@@ -129,7 +129,10 @@ fun LibraryScreen(model: MainViewModel, onAddFolder: () -> Unit) {
 @Composable
 private fun VideoCard(video: VideoEntry, favorite: Boolean, onOpen: () -> Unit, onOptions: () -> Unit) {
     val context = LocalContext.current
-    val thumbnail by produceState<Bitmap?>(null, video.uri, video.modifiedMs) { value = Thumbnails.load(context, video) }
+    val thumbnail by produceState<Bitmap?>(null, video.uri, video.modifiedMs) {
+        val bitmap = Thumbnails.load(context, video)
+        value = bitmap
+    }
     Card(Modifier.combinedClickable(onClick = onOpen, onLongClick = onOptions)) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f), contentAlignment = Alignment.Center) {
             thumbnail?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
