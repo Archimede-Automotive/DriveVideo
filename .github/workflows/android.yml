@@ -1,0 +1,107 @@
+name: Android CI / signed Releases only
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: drivevideo-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests, lint, release and test builds
+        run: ./gradlew :core:test :app:lintDebug :app:assembleRelease :app:assembleDebugAndroidTest --no-daemon --stacktrace
+      - name: Verify permission surface
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions app/build/outputs/apk/release/app-release-unsigned.apk > "$RUNNER_TEMP/permissions.txt"
+          cat "$RUNNER_TEMP/permissions.txt"
+          python3 scripts/check_permissions.py "$RUNNER_TEMP/permissions.txt"
+
+  instrumented:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Instrumented tests on API 33
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          profile: pixel_tablet
+          script: ./gradlew :app:connectedDebugAndroidTest --no-daemon --stacktrace
+
+  release:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [build, instrumented]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build, sign, verify and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEYSTORE_B64: ${{ secrets.DRIVEVIDEO_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.DRIVEVIDEO_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.DRIVEVIDEO_KEY_PASSWORD }}
+          EXPECTED_CERT: ${{ vars.DRIVEVIDEO_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_B64" || -z "$STORE_PASSWORD" || -z "$KEY_PASSWORD" || -z "$EXPECTED_CERT" ]]; then
+            echo "::warning::Signing not configured: NO release published (docs/RELEASE_SETUP.md)"
+            exit 0
+          fi
+          [[ "$EXPECTED_CERT" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::Invalid certificate pin"; exit 1; }
+          version=$(sed -nE 's/.*versionName = "([^"]+)".*/\1/p' app/build.gradle.kts)
+          if gh release view "v$version" >/dev/null 2>&1; then echo "Release v$version exists; not overwritten"; exit 0; fi
+          ./gradlew :app:assembleRelease --no-daemon
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/key.p12"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/key.p12"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          apk="DriveVideo-$version-test.apk"
+          "$tools/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/key.p12" --ks-key-alias drivevideo --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out "$apk" "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/signature.txt"
+          grep -Fx "Signer #1 certificate SHA-256 digest: $EXPECTED_CERT" "$RUNNER_TEMP/signature.txt"
+          sha256sum "$apk" > "$apk.sha256"
+          gh release create "v$version" "$apk" "$apk.sha256" --target "$GITHUB_SHA" --prerelease \
+            --title "DriveVideo $version" \
+            --notes "Test build. Video stays locked: no authenticated vehicle speed source exists yet. Physical and visual QA pending."

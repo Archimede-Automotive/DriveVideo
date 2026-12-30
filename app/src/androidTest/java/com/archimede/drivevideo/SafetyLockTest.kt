@@ -1,0 +1,35 @@
+package com.archimede.drivevideo
+
+import android.content.pm.PackageManager
+import android.net.Uri
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class SafetyLockTest {
+    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+
+    @Test fun withoutVehicleDataVideoStaysLockedAndCannotStart() {
+        rule.runOnUiThread {
+            val model = ViewModelProvider(rule.activity)[MainViewModel::class.java]
+            model.openExternal(Uri.parse("content://test.invalid/video"))
+            model.play()
+            assertFalse(model.player.playWhenReady)
+        }
+        rule.onNodeWithTag("lock").assertIsDisplayed()
+    }
+
+    @Test fun appDoesNotRequestNetworkAccess() {
+        val info = rule.activity.packageManager.getPackageInfo(rule.activity.packageName, PackageManager.GET_PERMISSIONS)
+        val requested = info.requestedPermissions.orEmpty().toList()
+        assertTrue(requested.none { it.startsWith("android.permission.") })
+    }
+}
