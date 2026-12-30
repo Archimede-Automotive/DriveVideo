@@ -1,0 +1,3 @@
+<resources>
+    <style name="Theme.DriveVideo" parent="android:Theme.Material.NoActionBar" />
+</resources>
