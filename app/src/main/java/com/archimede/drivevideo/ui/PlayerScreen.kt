@@ -2,6 +2,7 @@
 
 package com.archimede.drivevideo.ui
 
+import android.view.Display
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -50,8 +51,10 @@ import androidx.media3.common.C
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.archimede.drivevideo.MainViewModel
+import com.archimede.drivevideo.PassengerPresentation
 import com.archimede.drivevideo.PlayerError
 import com.archimede.drivevideo.R
+import com.archimede.drivevideo.core.DriverVideo
 import com.archimede.drivevideo.core.GateState
 import com.archimede.drivevideo.core.LockReason
 import com.archimede.drivevideo.core.formatTime
@@ -69,7 +72,7 @@ fun PlayerScreen(model: MainViewModel) {
     var tracks by remember { mutableStateOf(false) }
     var dragging by remember { mutableStateOf(false) }
     var dragValue by remember { mutableFloatStateOf(0f) }
-    KeepScreenOn(model.playing)
+    KeepScreenOn(model.playing && model.driverVideo == DriverVideo.VISIBLE)
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -78,13 +81,17 @@ fun PlayerScreen(model: MainViewModel) {
                 overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
         }
         Box(Modifier.weight(1f).fillMaxWidth().background(Color.Black), contentAlignment = Alignment.Center) {
-            val state = model.gateState
             val error = model.error
-            if (state is GateState.Locked) LockPanel(state.reason)
+            val passenger = model.displays.firstOrNull { it.displayId == model.passengerDisplayId }
+            if (passenger != null && error == null) PassengerOutput(model, passenger)
+            // A single surface at a time: the passenger screen takes the picture.
+            if (model.driverVideo != DriverVideo.VISIBLE) LockPanel(model, passenger != null)
+            else if (passenger != null && error == null) Text(stringResource(R.string.on_passenger),
+                Modifier.padding(24.dp), color = Color.White, textAlign = TextAlign.Center)
             else if (error != null) Text(
                 stringResource(if (error == PlayerError.CODEC) R.string.error_codec else R.string.error_source),
                 Modifier.padding(24.dp), color = Color.White, textAlign = TextAlign.Center)
-            // The video surface exists only while the gate is open.
+            // The driver surface exists only while the policy allows it.
             else AndroidView(
                 factory = { PlayerView(it).apply { useController = false; player = model.player } },
                 modifier = Modifier.fillMaxSize(),
@@ -108,8 +115,7 @@ fun PlayerScreen(model: MainViewModel) {
                 verticalAlignment = Alignment.CenterVertically) {
                 Control(R.drawable.ic_previous, R.string.previous, 72) { model.previous() }
                 Control(if (model.playing) R.drawable.ic_pause else R.drawable.ic_play,
-                    if (model.playing) R.string.pause else R.string.play, 96,
-                    enabled = model.gateState == GateState.Unlocked) { model.togglePlay() }
+                    if (model.playing) R.string.pause else R.string.play, 96) { model.togglePlay() }
                 Control(R.drawable.ic_next, R.string.next, 72) { model.next() }
             }
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp),
@@ -124,7 +130,7 @@ fun PlayerScreen(model: MainViewModel) {
         }
     }
     val offer = model.resumeOfferMs
-    if (offer != null && model.gateState == GateState.Unlocked) AlertDialog(
+    if (offer != null) AlertDialog(
         onDismissRequest = {},
         title = { Text(stringResource(R.string.resume_title)) },
         confirmButton = { Button({ model.chooseResume(true) }) { Text(stringResource(R.string.resume_from, formatTime(offer))) } },
@@ -141,7 +147,8 @@ private fun Control(icon: Int, label: Int, size: Int, enabled: Boolean = true, o
 }
 
 @Composable
-private fun LockPanel(reason: LockReason) {
+private fun LockPanel(model: MainViewModel, onPassenger: Boolean) {
+    val reason = (model.gateState as? GateState.Locked)?.reason ?: LockReason.NO_DATA
     val message = when (reason) {
         LockReason.NO_DATA -> R.string.lock_no_data
         LockReason.UNVERIFIED_SOURCE -> R.string.lock_unverified
@@ -150,9 +157,29 @@ private fun LockPanel(reason: LockReason) {
         LockReason.MOVING -> R.string.lock_moving
         LockReason.SETTLING -> R.string.lock_settling
     }
-    Column(Modifier.padding(24.dp).testTag("lock"), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp).testTag("lock"),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.lock_title), color = Color.White, style = MaterialTheme.typography.headlineMedium)
         Text(stringResource(message), color = Color.White, textAlign = TextAlign.Center)
+        Text(stringResource(if (onPassenger) R.string.on_passenger else R.string.audio_continues),
+            color = Color.White, textAlign = TextAlign.Center)
+        if (model.driverVideo == DriverVideo.NEEDS_CONFIRMATION) {
+            Text(stringResource(R.string.parked_warning), color = Color.White, textAlign = TextAlign.Center)
+            Button({ model.confirmParked() }, Modifier.heightIn(min = 64.dp).testTag("parked")) {
+                Text(stringResource(R.string.parked_confirm))
+            }
+        }
+    }
+}
+
+@Composable
+private fun PassengerOutput(model: MainViewModel, display: Display) {
+    val context = LocalContext.current
+    DisposableEffect(display.displayId) {
+        val window = PassengerPresentation(context, display, model.player)
+        // The display can vanish between listing and showing it.
+        val shown = runCatching { window.show() }.isSuccess
+        onDispose { if (shown) window.dismiss() }
     }
 }
 

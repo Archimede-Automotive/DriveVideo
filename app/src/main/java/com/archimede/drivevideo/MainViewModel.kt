@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
 import android.os.SystemClock
+import android.view.Display
 import android.provider.OpenableColumns
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -27,7 +28,10 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.exoplayer.ExoPlayer
+import com.archimede.drivevideo.core.DriverVideo
 import com.archimede.drivevideo.core.GateState
+import com.archimede.drivevideo.core.LockMode
+import com.archimede.drivevideo.core.VideoPolicy
 import com.archimede.drivevideo.core.History
 import com.archimede.drivevideo.core.LibraryFilter
 import com.archimede.drivevideo.core.LockReason
@@ -47,6 +51,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val scanner = MediaScanner(app.contentResolver)
     private val motion: MotionSource = UnavailableMotionSource
     private val gate = SafetyGate()
+    private val policy = VideoPolicy()
+
+    var lockMode by mutableStateOf(store.lockMode); private set
+    var passengerDisplayId by mutableStateOf(store.passengerDisplayId); private set
+    var driverVideo by mutableStateOf(DriverVideo.LOCKED); private set
+    var displays by mutableStateOf(emptyList<Display>()); private set
 
     var videos by mutableStateOf(emptyList<VideoEntry>()); private set
     var scanning by mutableStateOf(false); private set
@@ -97,6 +107,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             if (video.uri == current?.uri) return
             current = video
             resumeOfferMs = null
+            policy.revokeConfirmation()
+            updateVideoAccess()
             remember(video)
         }
 
@@ -150,8 +162,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         monitorJob?.cancel()
         monitorJob = viewModelScope.launch {
             while (true) {
-                gateState = gate.evaluate(motion.latest(), SystemClock.elapsedRealtime())
-                if (gateState != GateState.Unlocked && player.playWhenReady) player.pause()
+                updateVideoAccess()
+                displays = passengerDisplays(getApplication())
                 positionMs = player.currentPosition
                 durationMs = player.duration.takeIf { it != C.TIME_UNSET } ?: 0L
                 delay(250)
@@ -165,6 +177,30 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         savePosition()
         // Never keep an old "stopped" verdict while we are not watching.
         gateState = GateState.Locked(LockReason.NO_DATA)
+        policy.revokeConfirmation()
+        driverVideo = DriverVideo.LOCKED
+    }
+
+    private fun updateVideoAccess() {
+        gateState = gate.evaluate(motion.latest(), SystemClock.elapsedRealtime())
+        driverVideo = policy.evaluate(gateState, lockMode)
+    }
+
+    fun confirmParked() {
+        policy.confirmParked()
+        updateVideoAccess()
+    }
+
+    fun chooseLockMode(mode: LockMode) {
+        lockMode = mode
+        store.lockMode = mode
+        policy.revokeConfirmation()
+        updateVideoAccess()
+    }
+
+    fun choosePassengerDisplay(id: Int) {
+        passengerDisplayId = id
+        store.passengerDisplayId = id
     }
 
     fun addFolder(uri: Uri) {
@@ -208,6 +244,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun open(video: VideoEntry, list: List<VideoEntry>, startWhenReady: Boolean) {
         savePosition()
+        policy.revokeConfirmation()
+        updateVideoAccess()
         queue = if (video in list) list else listOf(video)
         current = video
         error = null
@@ -241,7 +279,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun play() {
-        if (gateState != GateState.Unlocked || resumeOfferMs != null || error != null) return
+        if (resumeOfferMs != null || error != null) return
         if (player.playbackState == Player.STATE_ENDED) player.seekTo(0L)
         player.play()
     }
@@ -276,6 +314,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun closePlayer(save: Boolean = true) {
         if (save) savePosition()
         current = null
+        policy.revokeConfirmation()
+        updateVideoAccess()
         resumeOfferMs = null
         error = null
         queue = emptyList()

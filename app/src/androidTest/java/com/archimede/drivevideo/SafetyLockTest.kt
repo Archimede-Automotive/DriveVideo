@@ -2,12 +2,12 @@ package com.archimede.drivevideo
 
 import android.content.pm.PackageManager
 import android.net.Uri
+import com.archimede.drivevideo.core.LockMode
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -17,14 +17,16 @@ import org.junit.runner.RunWith
 class SafetyLockTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
-    @Test fun withoutVehicleDataVideoStaysLockedAndCannotStart() {
+    @Test fun byDefaultWithoutVehicleDataVideoIsLockedButAudioCanPlay() {
         rule.runOnUiThread {
             val model = ViewModelProvider(rule.activity)[MainViewModel::class.java]
             model.openExternal(Uri.parse("content://test.invalid/video"))
+            model.chooseLockMode(LockMode.SENSOR_ONLY)
             model.play()
-            assertFalse(model.player.playWhenReady)
+            assertTrue(model.player.playWhenReady || model.error != null)
         }
         rule.onNodeWithTag("lock").assertIsDisplayed()
+        rule.onNodeWithTag("parked").assertDoesNotExist()
     }
 
     @Test fun appDoesNotRequestNetworkAccess() {

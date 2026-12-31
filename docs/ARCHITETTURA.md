@@ -6,12 +6,21 @@
 | `:app` | Compose, Media3, Storage Access Framework |
 
 ## Blocco video
-Serve velocità esattamente 0, autenticata, non più vecchia di 2 s, continua per 3 s. Ogni altro caso blocca e mette in pausa.
-La sorgente di produzione (`UnavailableMotionSource`) non restituisce dati.
+`SafetyGate` giudica la fonte di velocità (0 esatto, autenticato, fresco, per 3 s). `VideoPolicy` decide cosa mostrare al conducente:
 
-## Cosa serve a DriveCAN
-Un contratto IPC di sola lettura per la velocità: firma verificata nei due sensi, timestamp dell'osservazione reale, nessun rinnovo del dato con la sola rilettura.
-Il contratto porte v2 esistente non contiene la velocità e ammette solo DriveHome.
+| Fonte | Modo predefinito | Conferma manuale |
+|---|---|---|
+| Veicolo fermo verificato | visibile | visibile |
+| Nessun dato mai ricevuto | bloccato | chiede conferma |
+| Movimento, dato obsoleto o non valido, fonte persa | bloccato | bloccato |
+
+La conferma decade a ogni nuovo video, all'uscita dal primo piano e al riavvio.
+
+## DriveCAN (facoltativo)
+In futuro: IPC di sola lettura per la velocità, firma verificata nei due sensi, timestamp reale. Oggi `UnavailableMotionSource` non restituisce dati.
+
+## Schermo passeggeri
+Solo display Android di categoria presentation, scelto dall'utente. L'app non può verificare che il conducente non lo veda; gli schermi duplicati non sono distinguibili. Presenza di un'uscita sul NWD G5: da verificare. Il video si ferma se l'app lascia il primo piano.
 
 ## Audio e integrazione
 - Focus audio gestito da Media3: attenuazione per la navigazione, pausa per le chiamate, ripresa solo manuale.

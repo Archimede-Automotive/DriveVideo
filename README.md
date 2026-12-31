@@ -2,7 +2,13 @@
 
 Lettore video locale, offline, per l'ecosistema FordFiesta | Archimede Automotive. Versione 0.1.0 (non ancora rilasciata).
 
-> **Il video è sempre bloccato in questa versione.** Non esiste ancora una fonte autenticata della velocità del veicolo: senza dato affidabile la visualizzazione resta bloccata, senza scorciatoie.
+## Blocco video
+- L'audio, la libreria e i comandi restano sempre disponibili.
+- Predefinito: video sul display del conducente solo con segnale verificato di veicolo fermo.
+- In Impostazioni si può scegliere la conferma manuale "auto parcheggiata", valida per un video e finché l'app è in primo piano. **Non rileva il movimento.**
+- Se una fonte di velocità fornisce dati, prevale sempre sulla conferma.
+- Uno schermo secondario di Android, dichiarato dall'utente come riservato ai passeggeri, riceve il video.
+- DriveCAN è un'integrazione futura e facoltativa.
 
 ## Contenuto
 - Cartelle e USB scelte con il selettore di sistema, libreria, miniature locali, ricerca, ordinamento, preferiti, cronologia, playlist
