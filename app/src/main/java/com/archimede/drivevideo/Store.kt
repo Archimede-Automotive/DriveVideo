@@ -1,11 +1,21 @@
 package com.archimede.drivevideo
 
 import android.content.Context
+import com.archimede.drivevideo.core.LockMode
 import org.json.JSONArray
 
 /** Local, app-private preferences. Never backed up or transmitted. */
 class Store(context: Context) {
     private val prefs = context.getSharedPreferences("drivevideo", Context.MODE_PRIVATE)
+
+    var lockMode: LockMode
+        get() = LockMode.entries.firstOrNull { it.name == prefs.getString("lockMode", null) } ?: LockMode.SENSOR_ONLY
+        set(value) = prefs.edit().putString("lockMode", value.name).apply()
+
+    /** Id of the display the user declared as reserved to passengers, or -1. */
+    var passengerDisplayId: Int
+        get() = prefs.getInt("passengerDisplay", -1)
+        set(value) = prefs.edit().putInt("passengerDisplay", value).apply()
 
     var folders: Set<String>
         get() = prefs.getStringSet("folders", emptySet()).orEmpty().toSet()

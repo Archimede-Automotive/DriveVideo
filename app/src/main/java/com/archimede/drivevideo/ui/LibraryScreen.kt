@@ -63,6 +63,7 @@ fun LibraryScreen(model: MainViewModel, onAddFolder: () -> Unit) {
     }
     var options by remember { mutableStateOf<VideoEntry?>(null) }
     var codecs by remember { mutableStateOf(false) }
+    var settings by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium,
@@ -70,6 +71,7 @@ fun LibraryScreen(model: MainViewModel, onAddFolder: () -> Unit) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onAddFolder, touch) { Text(stringResource(R.string.add_folder)) }
             OutlinedButton({ model.forgetFolders() }, touch) { Text(stringResource(R.string.remove_folders)) }
+            OutlinedButton({ settings = true }, touch) { Text(stringResource(R.string.settings)) }
             OutlinedButton({ codecs = true }, touch) { Text(stringResource(R.string.codecs)) }
         }
         OutlinedTextField(model.query, { model.query = it }, Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -123,6 +125,7 @@ fun LibraryScreen(model: MainViewModel, onAddFolder: () -> Unit) {
         )
     }
     if (codecs) CodecDialog { codecs = false }
+    if (settings) SettingsDialog(model) { settings = false }
 }
 
 @OptIn(ExperimentalFoundationApi::class)

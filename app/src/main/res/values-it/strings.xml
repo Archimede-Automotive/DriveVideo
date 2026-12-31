@@ -46,4 +46,17 @@
     <string name="codecs_note">Dichiarati dal sistema. Ogni file va comunque provato.</string>
     <string name="hardware">hardware</string>
     <string name="software">software</string>
+    <string name="settings">Impostazioni</string>
+    <string name="lock_setting">Video sul display del conducente</string>
+    <string name="mode_sensor">Solo con segnale verificato di veicolo fermo</string>
+    <string name="mode_manual">Senza sensore di velocità, chiedimi di confermare che l\'auto è parcheggiata</string>
+    <string name="legal_note">Il conducente non deve guardare video durante la guida. La conferma non rileva il movimento: la responsabilità è tua.</string>
+    <string name="passenger_setting">Schermo passeggeri</string>
+    <string name="passenger_none">Nessuno</string>
+    <string name="passenger_use">Usa %1$s (il conducente non lo vede)</string>
+    <string name="passenger_missing">Nessuno schermo separato rilevato.</string>
+    <string name="audio_continues">Audio e libreria restano disponibili.</string>
+    <string name="on_passenger">Video sullo schermo passeggeri.</string>
+    <string name="parked_warning">Conferma solo se l\'auto è parcheggiata. Vale per questo video, finché non esci dall\'app.</string>
+    <string name="parked_confirm">L\'auto è parcheggiata</string>
 </resources>

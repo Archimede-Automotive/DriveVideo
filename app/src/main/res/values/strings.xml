@@ -47,4 +47,17 @@
     <string name="codecs_note">Declared by the system. Each file still needs a real test.</string>
     <string name="hardware">hardware</string>
     <string name="software">software</string>
+    <string name="settings">Settings</string>
+    <string name="lock_setting">Video on the driver display</string>
+    <string name="mode_sensor">Only with a verified stopped-vehicle signal</string>
+    <string name="mode_manual">Without a speed sensor, ask me to confirm the car is parked</string>
+    <string name="legal_note">The driver must not watch video while driving. A confirmation cannot detect movement: you are responsible.</string>
+    <string name="passenger_setting">Passenger screen</string>
+    <string name="passenger_none">None</string>
+    <string name="passenger_use">Use %1$s (the driver cannot see it)</string>
+    <string name="passenger_missing">No separate screen detected.</string>
+    <string name="audio_continues">Audio and library remain available.</string>
+    <string name="on_passenger">Video on the passenger screen.</string>
+    <string name="parked_warning">Confirm only if the car is parked. Valid for this video, until you leave the app.</string>
+    <string name="parked_confirm">The car is parked</string>
 </resources>
