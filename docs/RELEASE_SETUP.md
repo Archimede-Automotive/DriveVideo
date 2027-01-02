@@ -1,4 +1,6 @@
 # Firma permanente (standard Archimede Automotive)
+
+**Via rapida (Codespaces):** `bash scripts/configure-signing.sh` crea la chiave, fa scaricare la copia di sicurezza, salva secret e impronta, li verifica e avvia il workflow.
 La chiave si genera **una sola volta**, nel tuo terminale. Mai in chat, mai nel repository.
 
 ## Dal telefono (GitHub Codespaces)
