@@ -149,7 +149,7 @@ private fun Control(icon: Int, label: Int, size: Int, enabled: Boolean = true, o
 @Composable
 private fun LockPanel(model: MainViewModel, onPassenger: Boolean) {
     val reason = (model.gateState as? GateState.Locked)?.reason ?: LockReason.NO_DATA
-    val message = when (reason) {
+    val message = if (model.gpsMoving) R.string.lock_moving else when (reason) {
         LockReason.NO_DATA -> R.string.lock_no_data
         LockReason.UNVERIFIED_SOURCE -> R.string.lock_unverified
         LockReason.INVALID_DATA -> R.string.lock_invalid
@@ -163,6 +163,7 @@ private fun LockPanel(model: MainViewModel, onPassenger: Boolean) {
         Text(stringResource(message), color = Color.White, textAlign = TextAlign.Center)
         Text(stringResource(if (onPassenger) R.string.on_passenger else R.string.audio_continues),
             color = Color.White, textAlign = TextAlign.Center)
+        if (model.gpsEnabled) Text(gpsStatusText(model.gpsStatus), color = Color.White)
         if (model.driverVideo == DriverVideo.NEEDS_CONFIRMATION) {
             Text(stringResource(R.string.parked_warning), color = Color.White, textAlign = TextAlign.Center)
             Button({ model.confirmParked() }, Modifier.heightIn(min = 64.dp).testTag("parked")) {

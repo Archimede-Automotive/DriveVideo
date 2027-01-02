@@ -81,10 +81,11 @@ jobs:
           KEYSTORE_B64: ${{ secrets.DRIVEVIDEO_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.DRIVEVIDEO_STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.DRIVEVIDEO_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.DRIVEVIDEO_KEY_ALIAS }}
           EXPECTED_CERT: ${{ vars.DRIVEVIDEO_CERT_SHA256 }}
         run: |
           set -euo pipefail
-          if [[ -z "$KEYSTORE_B64" || -z "$STORE_PASSWORD" || -z "$KEY_PASSWORD" || -z "$EXPECTED_CERT" ]]; then
+          if [[ -z "$KEYSTORE_B64" || -z "$STORE_PASSWORD" || -z "$KEY_PASSWORD" || -z "$KEY_ALIAS" || -z "$EXPECTED_CERT" ]]; then
             echo "::warning::Signing not configured: NO release published (docs/RELEASE_SETUP.md)"
             exit 0
           fi
@@ -98,10 +99,14 @@ jobs:
           tools="$ANDROID_HOME/build-tools/35.0.0"
           apk="DriveVideo-$version-test.apk"
           "$tools/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
-          "$tools/apksigner" sign --ks "$RUNNER_TEMP/key.p12" --ks-key-alias drivevideo --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out "$apk" "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/key.p12" --ks-type PKCS12 --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out "$apk" "$RUNNER_TEMP/aligned.apk"
           "$tools/apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/signature.txt"
           grep -Fx "Signer #1 certificate SHA-256 digest: $EXPECTED_CERT" "$RUNNER_TEMP/signature.txt"
           sha256sum "$apk" > "$apk.sha256"
           gh release create "v$version" "$apk" "$apk.sha256" --target "$GITHUB_SHA" --prerelease \
             --title "DriveVideo $version" \
-            --notes "Test build. Video stays locked: no authenticated vehicle speed source exists yet. Physical and visual QA pending."
+            --notes "Test build. Driver video needs a manual parked confirmation (Settings); optional GPS can only lock it. Physical and visual QA pending."
+          mkdir "$RUNNER_TEMP/published"
+          gh release download "v$version" --dir "$RUNNER_TEMP/published"
+          (cd "$RUNNER_TEMP/published" && sha256sum -c "$apk.sha256")
+          "$tools/apksigner" verify --print-certs "$RUNNER_TEMP/published/$apk" | grep -Fx "Signer #1 certificate SHA-256 digest: $EXPECTED_CERT"

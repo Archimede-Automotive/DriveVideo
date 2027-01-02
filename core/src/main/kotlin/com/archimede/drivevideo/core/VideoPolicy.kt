@@ -24,7 +24,11 @@ class VideoPolicy {
     /** Call for every new video and whenever the app leaves the foreground. */
     fun revokeConfirmation() { parkedConfirmed = false }
 
-    fun evaluate(gate: GateState, mode: LockMode): DriverVideo {
+    fun evaluate(gate: GateState, mode: LockMode, gpsMoving: Boolean = false): DriverVideo {
+        if (gpsMoving) {
+            parkedConfirmed = false
+            return DriverVideo.LOCKED
+        }
         val noData = gate == GateState.Locked(LockReason.NO_DATA)
         if (!noData) sourceSeen = true
         if (gate == GateState.Unlocked) return DriverVideo.VISIBLE

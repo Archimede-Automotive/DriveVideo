@@ -59,4 +59,11 @@
     <string name="on_passenger">Video sullo schermo passeggeri.</string>
     <string name="parked_warning">Conferma solo se l\'auto è parcheggiata. Vale per questo video, finché non esci dall\'app.</string>
     <string name="parked_confirm">L\'auto è parcheggiata</string>
+    <string name="gps_setting">Usa il GPS per rilevare il movimento</string>
+    <string name="gps_note">Facoltativo. Il GPS può solo bloccare il video, mai sbloccarlo. Funziona con l\'app aperta e non salva nulla. Non rileva manovre molto lente né il movimento senza segnale.</string>
+    <string name="gps_off">GPS disattivato</string>
+    <string name="gps_no_permission">Posizione precisa non concessa</string>
+    <string name="gps_unavailable">GPS non disponibile o spento</string>
+    <string name="gps_searching">GPS: ricerca segnale, movimento non rilevabile</string>
+    <string name="gps_active">GPS attivo</string>
 </resources>

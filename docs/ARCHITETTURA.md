@@ -16,6 +16,9 @@
 
 La conferma decade a ogni nuovo video, all'uscita dal primo piano e al riavvio.
 
+## GPS (facoltativo)
+`MovementDetector`: da 1,5 m/s il video del conducente si blocca e la conferma decade, anche con fonte veicolo "fermo". Il blocco resta se il segnale sparisce; si libera dopo 10 s continui sotto 0,8 m/s (poi serve una nuova conferma). Solo `GPS_PROVIDER`, solo con l'app in primo piano. Senza segnale o sotto soglia il movimento non è rilevato.
+
 ## DriveCAN (facoltativo)
 In futuro: IPC di sola lettura per la velocità, firma verificata nei due sensi, timestamp reale. Oggi `UnavailableMotionSource` non restituisce dati.
 
