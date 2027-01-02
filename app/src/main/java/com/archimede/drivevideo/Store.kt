@@ -17,6 +17,10 @@ class Store(context: Context) {
         get() = prefs.getInt("passengerDisplay", -1)
         set(value) = prefs.edit().putInt("passengerDisplay", value).apply()
 
+    var gpsEnabled: Boolean
+        get() = prefs.getBoolean("gps", false)
+        set(value) = prefs.edit().putBoolean("gps", value).apply()
+
     var folders: Set<String>
         get() = prefs.getStringSet("folders", emptySet()).orEmpty().toSet()
         set(value) = prefs.edit().putStringSet("folders", value).apply()

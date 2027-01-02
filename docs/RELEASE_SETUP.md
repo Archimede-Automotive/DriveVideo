@@ -1,10 +1,14 @@
-# Firma permanente
-La chiave si genera una sola volta, su un computer fidato (non in chat, non in CI).
+# Firma permanente (standard Archimede Automotive)
+La chiave si genera **una sola volta**, nel tuo terminale. Mai in chat, mai nel repository.
 
-Servono `gh` (con accesso al repository), `keytool` (JDK), `openssl`, Bash.
+## Dal telefono (GitHub Codespaces)
+1. Apri https://codespaces.new/Archimede-Automotive/DriveVideo (sito nel browser, non app).
+2. Nel terminale: `bash scripts/setup-release-credentials.sh` e scegli una password di almeno 12 caratteri.
+3. In https://github.com/Archimede-Automotive/DriveVideo/settings/secrets/actions crea i 4 secret e la variabile elencati dallo script, copiando il contenuto dei file omonimi (aprili con `code ~/drivevideo-signing/NOME`).
+4. Scarica `drivevideo.p12` (copialo nella cartella del progetto solo per scaricarlo, senza fare commit, poi rimuovilo), conservalo con la password, quindi elimina il Codespace.
 
-    gh auth login
-    bash scripts/setup-release-credentials.sh "$HOME/.archimede-keys/drivevideo.p12"
+Dal PC valgono gli stessi passaggi 2-4, con JDK, `openssl` e Bash.
 
-Lo script imposta i secret `DRIVEVIDEO_KEYSTORE_BASE64`, `DRIVEVIDEO_STORE_PASSWORD`, `DRIVEVIDEO_KEY_PASSWORD` e la variabile `DRIVEVIDEO_CERT_SHA256`.
-Poi il workflow su `main` firma, verifica il certificato, calcola SHA-256 e pubblica la prerelease. Conservare una copia sicura di chiave e password.
+## Pubblicare l'APK
+Apri https://github.com/Archimede-Automotive/DriveVideo/actions/workflows/android.yml → **Run workflow** su `main`.
+Il workflow testa, firma, verifica il certificato, pubblica la prerelease in GitHub Releases e ricontrolla checksum e firma del file pubblicato.

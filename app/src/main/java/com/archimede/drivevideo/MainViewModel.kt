@@ -53,6 +53,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val gate = SafetyGate()
     private val policy = VideoPolicy()
 
+    private val gps = GpsMonitor(app)
+    var gpsEnabled by mutableStateOf(store.gpsEnabled); private set
+    var gpsStatus by mutableStateOf(GpsStatus.OFF); private set
+    var gpsMoving by mutableStateOf(false); private set
     var lockMode by mutableStateOf(store.lockMode); private set
     var passengerDisplayId by mutableStateOf(store.passengerDisplayId); private set
     var driverVideo by mutableStateOf(DriverVideo.LOCKED); private set
@@ -159,6 +163,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun onStart() {
+        if (gpsEnabled) gps.start()
         monitorJob?.cancel()
         monitorJob = viewModelScope.launch {
             while (true) {
@@ -173,6 +178,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun onStop() {
         monitorJob?.cancel()
+        gps.stop()
         player.pause()
         savePosition()
         // Never keep an old "stopped" verdict while we are not watching.
@@ -183,7 +189,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun updateVideoAccess() {
         gateState = gate.evaluate(motion.latest(), SystemClock.elapsedRealtime())
-        driverVideo = policy.evaluate(gateState, lockMode)
+        gpsMoving = gpsEnabled && gps.moving
+        gpsStatus = gps.status(gpsEnabled)
+        driverVideo = policy.evaluate(gateState, lockMode, gpsMoving)
+    }
+
+    fun chooseGps(enabled: Boolean) {
+        gpsEnabled = enabled && gps.hasPermission()
+        store.gpsEnabled = gpsEnabled
+        if (gpsEnabled) gps.start() else gps.stop()
+        policy.revokeConfirmation()
+        updateVideoAccess()
     }
 
     fun confirmParked() {
@@ -351,6 +367,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() {
+        gps.stop()
         getApplication<Application>().unregisterReceiver(storageReceiver)
         player.release()
     }
